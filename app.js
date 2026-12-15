@@ -31,7 +31,10 @@ let previouslyFocusedElement;
 function loadStudents() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === null) return [...starterStudents];
+    if (saved === null) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(starterStudents));
+      return [...starterStudents];
+    }
     const parsed = JSON.parse(saved);
     if (!Array.isArray(parsed)) throw new Error("Stored student records are not a list.");
     return parsed;
@@ -84,7 +87,7 @@ function render() {
     const safeId = escapeHTML(student.id);
     const statusClass = student.status === "Active" ? "status-active" : "status-inactive";
     return `<tr>
-      <td><div class="student-cell"><span class="student-avatar" style="background:${background};color:${foreground}">${escapeHTML(initials(student.name))}</span><span class="student-details"><strong>${escapeHTML(student.name)}</strong><span>${escapeHTML(student.email)}</span></span></div></td>
+      <td><div class="student-cell"><span class="student-avatar" style="background:${background};color:${foreground}">${escapeHTML(initials(student.name))}</span><span class="student-details"><a class="student-name-link" href="StudentProfile.html?id=${encodeURIComponent(student.id)}">${escapeHTML(student.name)}</a><span>${escapeHTML(student.email)}</span></span></div></td>
       <td class="student-id">${safeId}</td>
       <td class="course-name">${escapeHTML(student.course)}</td>
       <td class="year-label">${escapeHTML(student.year)}</td>
@@ -249,3 +252,10 @@ document.querySelector("#today-label").textContent = new Intl.DateTimeFormat("en
   weekday: "short", month: "short", day: "numeric"
 }).format(new Date());
 render();
+
+const requestedStudentId = new URLSearchParams(window.location.search).get("edit");
+if (requestedStudentId) {
+  const requestedStudent = students.find((student) => student.id === requestedStudentId);
+  if (requestedStudent) openModal(requestedStudent);
+  else showToast("That student record could not be found.");
+}

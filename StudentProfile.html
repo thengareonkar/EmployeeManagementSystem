@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>Student Profile — CampusDesk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="records-page">
+    <header class="records-header">
+      <a class="records-back" href="index.html">← Student directory</a>
+      <nav class="records-tabs" aria-label="Student record pages">
+        <a class="records-tab active" id="profile-tab" href="#">Profile</a>
+        <a class="records-tab" id="history-tab" href="#">History</a>
+        <a class="records-tab" id="progress-tab" href="#">Progress</a>
+      </nav>
+    </header>
+    <main class="records-content">
+      <div class="records-heading">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> STUDENT RECORD</div>
+        <h1>Student profile<span class="heading-period">.</span></h1>
+        <p class="page-subtitle">A closer look at this student's details and enrollment.</p>
+      </div>
+      <section class="records-message" id="profile-message" role="status" hidden>
+        <h2 id="profile-message-title">Student not found</h2>
+        <p id="profile-message-copy">Return to the directory and select a student record.</p>
+        <a class="records-action-link" href="index.html">Back to students</a>
+      </section>
+      <div class="records-data records-layout" id="profile-data" hidden>
+        <section class="records-card">
+          <div class="profile-identity">
+            <span class="profile-monogram" id="profile-initials"></span>
+            <div><h2 id="profile-name"></h2><p id="profile-email"></p></div>
+          </div>
+          <dl class="records-fields">
+            <div><dt>Student ID</dt><dd id="profile-id"></dd></div>
+            <div><dt>Status</dt><dd id="profile-status"></dd></div>
+            <div><dt>Course</dt><dd id="profile-course"></dd></div>
+            <div><dt>Year of study</dt><dd id="profile-year"></dd></div>
+            <div><dt>Enrolled</dt><dd id="profile-enrolled"></dd></div>
+          </dl>
+          <div class="records-actions">
+            <a class="records-action-link primary" id="edit-student-link" href="#">Edit student</a>
+            <a class="records-action-link" id="view-history-link" href="#">View history</a>
+            <a class="records-action-link" id="view-progress-link" href="#">View progress</a>
+          </div>
+        </section>
+        <aside class="records-card">
+          <h2>Record details</h2>
+          <div class="records-callout"><strong>Student information</strong>This profile reflects the current information saved in the student directory.</div>
+        </aside>
+      </div>
+    </main>
+    <script>
+      (() => {
+        const key = "campusdesk.students.v1";
+        const id = new URLSearchParams(window.location.search).get("id");
+        const message = document.querySelector("#profile-message");
+        const showMessage = (title, copy) => {
+          document.querySelector("#profile-message-title").textContent = title;
+          document.querySelector("#profile-message-copy").textContent = copy;
+          message.hidden = false;
+        };
+        let students;
+        try {
+          students = JSON.parse(localStorage.getItem(key) || "[]");
+          if (!Array.isArray(students)) throw new Error("Student records are not a list.");
+        } catch (error) {
+          console.error("Could not load student records.", error);
+          showMessage("Records could not be loaded", "Check this browser's saved data, then return to the student directory.");
+          return;
+        }
+        const student = students.find((record) => record.id === id);
+        if (!student) {
+          showMessage("Student not found", "Return to the directory and select a student record.");
+          return;
+        }
+        const setText = (selector, value) => { document.querySelector(selector).textContent = value || "—"; };
+        const date = new Date(`${student.enrolled}T00:00:00`);
+        const enrolled = Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(date);
+        setText("#profile-initials", student.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase());
+        setText("#profile-name", student.name);
+        setText("#profile-email", student.email);
+        setText("#profile-id", student.id);
+        setText("#profile-status", student.status);
+        setText("#profile-course", student.course);
+        setText("#profile-year", student.year);
+        setText("#profile-enrolled", enrolled);
+        const query = `?id=${encodeURIComponent(student.id)}`;
+        document.querySelector("#profile-tab").href = `StudentProfile.html${query}`;
+        document.querySelector("#history-tab").href = `StudentHistory.html${query}`;
+        document.querySelector("#progress-tab").href = `Progress.html${query}`;
+        document.querySelector("#edit-student-link").href = `index.html?edit=${encodeURIComponent(student.id)}`;
+        document.querySelector("#view-history-link").href = `StudentHistory.html${query}`;
+        document.querySelector("#view-progress-link").href = `Progress.html${query}`;
+        document.querySelector("#profile-data").hidden = false;
+      })();
+    </script>
+  </body>
+</html>

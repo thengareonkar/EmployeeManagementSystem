@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>Student History — CampusDesk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="records-page">
+    <header class="records-header">
+      <a class="records-back" href="index.html">← Student directory</a>
+      <nav class="records-tabs" aria-label="Student record pages">
+        <a class="records-tab" id="profile-tab" href="#">Profile</a>
+        <a class="records-tab active" id="history-tab" href="#">History</a>
+        <a class="records-tab" id="progress-tab" href="#">Progress</a>
+      </nav>
+    </header>
+    <main class="records-content">
+      <div class="records-heading">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> STUDENT RECORD</div>
+        <h1>Student history<span class="heading-period">.</span></h1>
+        <p class="page-subtitle" id="history-subtitle">Enrollment record for this student.</p>
+      </div>
+      <section class="records-message" id="history-message" role="status" hidden>
+        <h2 id="history-message-title">Student not found</h2>
+        <p id="history-message-copy">Return to the directory and select a student record.</p>
+        <a class="records-action-link" href="index.html">Back to students</a>
+      </section>
+      <div class="records-data records-layout" id="history-data" hidden>
+        <section class="records-card">
+          <h2 id="history-card-title">Record timeline</h2>
+          <div class="history-list">
+            <article class="history-item">
+              <span class="history-dot" aria-hidden="true"></span>
+              <div class="history-copy"><strong>Enrolled</strong><p id="history-enrolled-copy"></p><time id="history-enrolled-date"></time></div>
+            </article>
+            <article class="history-item">
+              <span class="history-dot" aria-hidden="true"></span>
+              <div class="history-copy"><strong>Current record status</strong><p id="history-status-copy"></p><time>Current record</time></div>
+            </article>
+          </div>
+        </section>
+        <aside class="records-card">
+          <h2>About this history</h2>
+          <div class="records-callout"><strong>Available records</strong>This project stores the enrollment date and current student details. Past edits and status changes are not currently recorded as events.</div>
+          <div class="records-actions"><a class="records-action-link" id="history-profile-link" href="#">View profile</a><a class="records-action-link" id="history-progress-link" href="#">View progress</a></div>
+        </aside>
+      </div>
+    </main>
+    <script>
+      (() => {
+        const key = "campusdesk.students.v1";
+        const id = new URLSearchParams(window.location.search).get("id");
+        const message = document.querySelector("#history-message");
+        const showMessage = (title, copy) => {
+          document.querySelector("#history-message-title").textContent = title;
+          document.querySelector("#history-message-copy").textContent = copy;
+          message.hidden = false;
+        };
+        let students;
+        try {
+          students = JSON.parse(localStorage.getItem(key) || "[]");
+          if (!Array.isArray(students)) throw new Error("Student records are not a list.");
+        } catch (error) {
+          console.error("Could not load student records.", error);
+          showMessage("Records could not be loaded", "Check this browser's saved data, then return to the student directory.");
+          return;
+        }
+        const student = students.find((record) => record.id === id);
+        if (!student) {
+          showMessage("Student not found", "Return to the directory and select a student record.");
+          return;
+        }
+        const query = `?id=${encodeURIComponent(student.id)}`;
+        const date = new Date(`${student.enrolled}T00:00:00`);
+        const enrolled = Number.isNaN(date.getTime()) ? "an unknown date" : new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric" }).format(date);
+        document.querySelector("#history-subtitle").textContent = `Enrollment record for ${student.name}.`;
+        document.querySelector("#history-card-title").textContent = `${student.name}'s timeline`;
+        document.querySelector("#history-enrolled-copy").textContent = `${student.name} joined ${student.course} (${student.year}).`;
+        document.querySelector("#history-enrolled-date").textContent = enrolled;
+        document.querySelector("#history-status-copy").textContent = `The current enrollment status is ${student.status}.`;
+        document.querySelector("#profile-tab").href = `StudentProfile.html${query}`;
+        document.querySelector("#history-tab").href = `StudentHistory.html${query}`;
+        document.querySelector("#progress-tab").href = `Progress.html${query}`;
+        document.querySelector("#history-profile-link").href = `StudentProfile.html${query}`;
+        document.querySelector("#history-progress-link").href = `Progress.html${query}`;
+        document.querySelector("#history-data").hidden = false;
+      })();
+    </script>
+  </body>
+</html>
